@@ -1,0 +1,201 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QR Prezență Banchet</title>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      text-align: center;
+    }
+
+    button {
+      padding: 12px 20px;
+      font-size: 18px;
+      margin: 20px;
+      cursor: pointer;
+    }
+
+    #reader {
+      width: 320px;
+      margin: auto;
+    }
+
+    table {
+      margin: 30px auto;
+      width: 70%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      border: 1px solid white;
+      padding: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .approved {
+      color: lime;
+      font-weight: bold;
+    }
+
+    .invalid {
+      color: red;
+      font-weight: bold;
+    }
+
+    /* EFECT ZOOM */
+    .highlight {
+      animation: pulse 1s ease-in-out 2;
+    }
+
+    @keyframes pulse {
+
+      0% {
+        transform: scale(1);
+        background: transparent;
+      }
+
+      50% {
+        transform: scale(1.08);
+        background: rgba(255,255,0,0.25);
+      }
+
+      100% {
+        transform: scale(1);
+        background: transparent;
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <h1>🎓 Sistem Prezență Banchet</h1>
+
+  <button id="startBtn">📷 Pornește Camera</button>
+
+  <div id="reader"></div>
+
+  <h2>📋 Listă participanți</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Nume</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+
+<script>
+
+const students = [
+  { name: "Popescu Andrei", status: "pending" },
+  { name: "Ionescu Maria", status: "pending" },
+  { name: "Georgescu Vlad", status: "pending" },
+  { name: "Dumitru Ana (parinte)", status: "pending" }
+];
+
+const tableBody = document.getElementById("tableBody");
+
+function renderTable(activeName = null) {
+
+  tableBody.innerHTML = "";
+
+  students.forEach(s => {
+
+    let statusText = "NEVERIFICAT";
+    let className = "";
+
+    if (s.status === "approved") {
+
+      statusText = "APROBAT";
+      className = "approved";
+    }
+
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+      <td>${s.name}</td>
+      <td class="${className}">${statusText}</td>
+    `;
+
+    tableBody.appendChild(row);
+
+    // SCROLL + HIGHLIGHT
+    if (s.name === activeName) {
+
+      setTimeout(() => {
+
+        row.scrollIntoView({
+          behavior: "smooth",
+          block: "center"
+        });
+
+        row.classList.add("highlight");
+
+        setTimeout(() => {
+          row.classList.remove("highlight");
+        }, 2500);
+
+      }, 100);
+    }
+
+  });
+}
+
+renderTable();
+
+function handleScan(text) {
+
+  const person = students.find(s => s.name === text);
+
+  if (!person) {
+
+    alert("❌ QR invalid - acces refuzat!");
+    return;
+  }
+
+  person.status = "approved";
+
+  alert("✅ Acces permis!");
+
+  // rerender + focus pe persoană
+  renderTable(person.name);
+}
+
+// CAMERA
+document.getElementById("startBtn").addEventListener("click", () => {
+
+  const scanner = new Html5Qrcode("reader");
+
+  scanner.start(
+    { facingMode: "environment" }, // CAMERA SPATE
+    {
+      fps: 10,
+      qrbox: 250
+    },
+    (decodedText) => {
+
+      handleScan(decodedText);
+    }
+  ).catch(err => {
+
+    alert("Eroare cameră: " + err);
+  });
+
+});
+
+</script>
+
+</body>
+</html>
